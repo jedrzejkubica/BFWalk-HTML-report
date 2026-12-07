@@ -3,7 +3,7 @@
 Generate an interactive HTML report from a network (SIF) and node scores: each page shows a node of interest and its direct neighbours, coloured by score.
 
 ![example_report.png](example_report.png)
-*Figure 1: Example report from a protein-protein interaction network and protein scores from [BFWalk](https://github.com/jedrzejkubica/BFWalk).*
+*Figure 1: Example report for the protein Q4G0X9 from a protein-protein interaction network and protein scores from [BFWalk](https://github.com/jedrzejkubica/BFWalk). Left: ranked list of proteins, middle: neighbours at 1-, 2- and 3-hop neighborhoods, proteins that score >1, and scores of direct neighbours, right: interactive network of Q4G0X9 (star) and its direct neighbours, coloured blue (low score) to red (high score).*
 
 ## Usage
 
@@ -25,7 +25,7 @@ python generate_report.py --sif test-data/interactome_human.sif --scores test-da
     --ranks test-data/ranks_LOO.tsv --uniprot test-data/uniprot_parsed.tsv --output report.html
 ```
 
-## Input formats
+## Input file formats
 
 | File | Columns |
 |------|---------|
