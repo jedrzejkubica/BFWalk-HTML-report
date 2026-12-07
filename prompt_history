@@ -1,0 +1,185 @@
+Prompt history for generate_report.py
+======================================
+
+1. "create software for generating an html report. it takes as input a network sif file
+   with three columns (node 1, pp, node 2) and a scores file with two columns (node,
+   score). the report visualizes a node of interest with its neighbors and colors the
+   nodes according to their scores. use python as programming language wherever possible
+   and don't use R. this software must be simple to use."
+
+   Created generate_report.py. Parses SIF and scores files, builds a 1-hop subnetwork
+   around a user-specified node, colors nodes with a blue→white→red diverging scale, and
+   renders an interactive HTML report using vis.js.
+
+2. "the script should check if the node exists in the network, die if not."
+
+   Added existence check in build_graph: raises ValueError if the requested node is not
+   found among network nodes; main() catches it and exits with a clear error message.
+
+3. "add a feature : take an optional ranks file with two columns (node, rank). the report
+   then has one page per node from the ranks file. the pages are sorted by ranks (where
+   rank 1 is the highest)."
+
+   Added --ranks argument and multi-page HTML mode (generate_multi_html). Each ranked
+   node gets its own page; a left navigation panel lists nodes sorted by rank with score
+   badges; switching pages updates the vis.js network and sidebar via JavaScript.
+
+4. "clean up the test files"
+
+   Removed temporary test scripts and output files that had accumulated during
+   development.
+
+5. "in the report show also second neighbors, but make them less visible than first
+   neighbors."
+
+   Extended build_graph to include 2-hop neighbors, rendered with reduced opacity,
+   smaller size, and lighter border.
+
+6. "remove the second neighbors feature"
+
+   Reverted to 1-hop-only subnetworks; removed all second-neighbor logic from
+   build_graph and the HTML output.
+
+7. "add a feature : allow to input only a network file and a scores file. in the report
+   show one page per node from the top 50 nodes with the highest scores."
+
+   Added top-50 default mode: when neither --node nor --ranks is given, the script
+   selects the 50 highest-scoring nodes and generates a multi-page report for them.
+   Output file defaults to top50_report.html.
+
+8. "add a feature : optionally take as input a TSV uniprot file with 5 columns (Uniprot
+   Primary AC, Uniprot Secondary ACs, taxID, gene name(s), ENSG(s)). map each node name
+   to a Uniprot Primary AC or Secondary ACs (if primary cannot be matched) to gene names.
+   in the report add a button to switch between node names and gene names"
+
+   Added --uniprot argument and parse_uniprot(). Each node gets a geneLabel field.
+   A "Gene names / Node IDs" toggle button appears in the header; clicking it updates
+   node labels in the network and the score table via vis.DataSet.update() without
+   resetting the layout. Both label variants are pre-rendered in Python and swapped in JS.
+
+9. "add a feature : when clicking on a neighbor then its neighbors are shown, but this
+   should work only for the first neighbors"
+
+   Added build_adj() for O(degree) adjacency lookups and build_neighbor_subgraphs() which
+   pre-computes the full subgraph (nodes, edges, score table) for every 1st-hop neighbor.
+   Clicking a neighbor drills into its subnetwork; a "← Back" button restores the
+   original view. Clicking while already drilled down is blocked (isDrilledDown guard).
+   Works in all three modes (single-node, ranks, top-20).
+
+10. "top bar should show files with entire paths. remove 'Node of interest' from the bar.
+    combine 'Top 50 by score' and '50 nodes' into 'Top 50 nodes by score'. remove
+    physics."
+
+    Resolved sif/scores/ranks paths to absolute paths via Path.resolve() before embedding
+    them in the HTML. Removed the "Node of interest:" prefix from the h1; the header now
+    shows only the node name. Merged the two meta fragments into a single "Top 50 nodes
+    by score" string. Set physics: false in vis.js options to disable force-directed
+    animation.
+
+11. "reduce top 50 to top 20. disable the second neighbor feature for the other modes,
+    keep it only for the mode with top 20 nodes."
+
+    Changed the top-N limit from 50 to 20; output file renamed to top20_report.html;
+    meta label updated to "Top 20 nodes by score". Added drill_down=False parameter to
+    build_page(); only the top-20 loop passes drill_down=True. Single-node (--node) and
+    ranks (--ranks) modes receive an empty neighborSubgraphs dict, so clicking neighbors
+    has no effect and the back button never appears.
+
+12. "create or update a text file called 'prompt_history' with my prompts (including this
+    one) and a summary of changes associated with each prompt"
+
+    Created this file.
+
+13. "add features to generate_report.py : add an optional argument 'top_n' to include in
+    the report top n genes instead of top 20 genes, add optional argument
+    'second_neighbors' to include in the report second neighbors. move the button 'Gene
+    names' to the left panel right below 'RANKED NODES'."
+
+    Added --top_n N argument (default 20): replaces the hardcoded 20 throughout; output
+    filename becomes topN_report.html; source line in the report header reflects the actual
+    count. Fixed a pre-existing docstring/epilog inconsistency that described a "top-50"
+    default.
+
+    Added --second_neighbors flag: build_graph() gains a depth parameter (1 or 2). At
+    depth=2 the second hop is computed (excluding center and first-hop nodes) and included
+    in the graph; second-hop nodes are rendered smaller (size 12, font 9) to stay visually
+    distinct from first-hop neighbors. Drill-down subgraphs always remain at depth 1.
+
+    Moved the "Gene names" toggle button from the header into the left navigation panel,
+    placed between the "Ranked nodes" heading and the node list. A new nav-gene-toggle CSS
+    class stretches the button to the full panel width. The button's id is unchanged so all
+    existing JS logic continues to work.
+
+14. "create or update a text file called 'prompt_history' with my prompts (including this
+    one) and a summary of changes associated with each prompt"
+
+    Updated this file with entries 13 and 14.
+
+15. "update the --second_neighbors argument to be false by defaults"
+
+    Added explicit default=False to the --second_neighbors argument definition.
+    Functionally unchanged (action='store_true' already implies False), but the intent is
+    now stated clearly in the code.
+
+16. "update prompt_history"
+
+    Updated this file with entries 15 and 16.
+
+17. "update the --second_neighbors argument to be false by default, remove generating the
+    second neighbors subgraphs if the argument is not provided"
+
+    default=False was already present from prompt 15. Replaced the top20_mode boolean with
+    build_subgraphs = not args.ranks and args.second_neighbors, so neighbor subgraphs (used
+    for drill-down) are only computed when --second_neighbors is explicitly passed. Both the
+    drill_down call and the progress-log suffix now use build_subgraphs.
+
+18. "update prompt_history"
+
+    Updated this file with entries 17 and 18.
+
+19. "remove the second neighbors option from generate_report.py. the list on the left side
+    and the summary on the right side should be bigger, the graph should be smaller. move
+    the summary from the left side to the right side, next to the list of ranked nodes.
+    modify the summary as follows: add the number of second neighbors and the number of
+    third neighbors, remove 'Edges shown', 'Color scale' should be standardized to all
+    scores from scores.tsv (not only the neighbors), remove 'No score available', add the
+    number of nodes with scores higher than 1 (those are causal genes) in 1-hop, 2-hop and
+    3-hop neighborhoods with their names."
+
+    Removed --second_neighbors and all depth-2 graph-building logic; the visualized graph
+    is now always the 1-hop neighborhood. The color scale is now computed once globally
+    from all of scores.tsv and reused everywhere (previously recomputed per-neighborhood).
+    Added compute_hop_neighbors()/_causal_summary() to compute cumulative 1-/2-/3-hop
+    neighbor counts and, for each, the count and names of nodes with score > 1 ("causal
+    genes"), sorted by descending score, with id/gene-name toggle support. Removed "Edges
+    shown" and "No score available" from the summary. Reworked the multi-page layout: the
+    ranked-node list and summary panel are both wider and now sit adjacent to each other
+    (list → summary → graph), leaving the graph in the remaining, smaller area.
+
+20. "remove the sugraphs with second neighbors from the report, the report is too heavy."
+
+    Removed the click-to-drill-down feature entirely (build_neighbor_subgraphs(), the
+    "← Back" button, and all associated JS state/data), since it embedded a full
+    subgraph — including its own score table and causal-gene lists — for every 1-hop
+    neighbor of every page, which was the main source of file bloat. Clicking a node in
+    the graph no longer does anything; multi-page report size dropped substantially.
+
+21. "move 'Color scale' to the 'Scores (high → low)' section."
+
+    Merged the standalone "Color scale" section (gradient bar, min/max labels, "★ Node of
+    interest" legend) into the "Scores (high → low)" section, placed above the score
+    table; removed the separate header and added spacing so the legend and table don't
+    crowd each other.
+
+22. "add a small vertical bar to the Color scale indicating the score of the node of
+    interest"
+
+    Added a thin absolutely-positioned marker (.score-marker) overlaid on the gradient
+    bar, positioned via a left:% style based on where the current node's score falls
+    between the global vmin/vmax. Hidden when the node has no score. Updates live via
+    updateMarker() when switching pages in the multi-page report.
+
+23. "create or update a text file called 'prompt_history' with my prompts (including this
+    one) and a summary of changes associated with each prompt"
+
+    Updated this file with entries 19-23.
